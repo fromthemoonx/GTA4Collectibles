@@ -36,7 +36,8 @@ If something does not work, look at `GTA4Collectibles.log` in the same folder.
 
 ## Build
 
-Only needed to change the code. `build.bat` compiles `src/main.cpp` into `build/GTA4Collectibles.asi`. It needs Visual Studio 2022, or its Build Tools, with C++.
+Only needed to change the code. Run `build.bat`, then copy `build/plugins` into the folder that has `GTAIV.exe`.
+The same files are also packed as `build/GTA4Collectibles.zip`. It needs Visual Studio 2022, or its Build Tools, with C++.
 
 ## Credits
 
