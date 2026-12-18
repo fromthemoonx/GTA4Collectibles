@@ -16,7 +16,11 @@ The 15 base jumps of The Ballad of Gay Tony are not added: the game has its own 
 
 ## Install
 
-Made for game version 1.2.0.59. On a version it does not recognise, the plugin stays off.
+Made for game version **1.2.0.59**, the latest version of The Complete Edition as of December 2026. It came out in early
+2023 and is the one Steam installs today (build 14009960, live since 11 June 2024).
+
+To check yours, right-click `GTAIV.exe` > Properties > Details > File version. On a version it does not recognise, the plugin
+stays off. Older versions, such as a game downgraded to 1.0.8.0 or 1.0.7.0, are not supported.
 
 1. Install an ASI loader, such as [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader).
    [FusionFix](https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix) already includes it.
@@ -26,6 +30,7 @@ Made for game version 1.2.0.59. On a version it does not recognise, the plugin s
 To uninstall, delete the `GTA4Collectibles` files from `plugins`.
 
 The keys, icons, colours and sizes can be changed in `GTA4Collectibles.ini`.
+That file lists every key and colour number you can use.
 If something does not work, look at `GTA4Collectibles.log` in the same folder.
 
 ## How it works
