@@ -161,12 +161,52 @@ bool IsAnyPickupAt(const Position& p) { return (Native<0x75DC4737>(p.x, p.y, p.z
 void RemoveBlip(uint32_t blip) { Native<0x7BBF3625>(blip); }
 void ShowMessage(const char* text) { Native<0x0CA539D6>((const void*)"STRING", (const void*)text, 3000, 1); }
 
+// The game lists what its scripts create: people, cars, objects, blips. There is room for 256 in all, and what does not
+// fit is dropped without an error: it is never unfrozen once the ground under it has loaded, nor removed when its mission
+// ends. The markers alone would nearly fill the list, so each one is taken out of it as soon as it is created.
+struct ScriptResource
+{
+    uint8_t type; // 0: free
+    uint32_t id;
+    uint32_t script;
+    uint32_t other[8];
+};
+static_assert(sizeof(ScriptResource) == 0x2C);
+
+constexpr int kMaxScriptResources = 256;
+constexpr uint8_t kBlipResource = 0x12;
+
+uint8_t** g_scriptResources; // the game's list, after a 4-byte header
+
+ScriptResource* GetScriptResources()
+{
+    return *g_scriptResources ? reinterpret_cast<ScriptResource*>(*g_scriptResources + 4) : nullptr;
+}
+
+void ReleaseBlipResource(uint32_t blip)
+{
+    ScriptResource* list = GetScriptResources();
+    for (int i = 0; list && i < kMaxScriptResources; ++i)
+        if (list[i].type == kBlipResource && list[i].id == blip)
+            list[i] = { 0, 0xFFFFFFFF };
+}
+
+int CountScriptResources()
+{
+    ScriptResource* list = GetScriptResources();
+    int used = 0;
+    for (int i = 0; list && i < kMaxScriptResources; ++i)
+        used += list[i].type != 0;
+    return used;
+}
+
 uint32_t AddBlip(const Position& p, const char* name, const Category& style)
 {
     uint32_t blip = 0;
     Native<0x3E7D3074>(p.x, p.y, p.z, (const void*)&blip); // ADD_BLIP_FOR_COORD
     if (!blip)
         return 0;
+    ReleaseBlipResource(blip);
     Native<0x6A90123D>(blip, style.sprite);             // CHANGE_BLIP_SPRITE
     Native<0x1D8800E3>(blip, style.colour);             // CHANGE_BLIP_COLOUR
     Native<0x44D349D9>(blip, style.scale);              // CHANGE_BLIP_SCALE
@@ -367,7 +407,8 @@ void Update()
             g_checkedAll = true;
             int birds, jumps;
             CountLeft(birds, jumps);
-            Log("First check done: %d birds and %d stunt jumps left", birds, jumps);
+            Log("First check done: %d birds and %d stunt jumps left. Script list: %d of %d used", birds, jumps,
+                CountScriptResources(), kMaxScriptResources);
         }
     }
 }
@@ -402,7 +443,8 @@ bool __cdecl OnSaveRadar()
     bool result = g_saveRadar();
     for (auto& [type, value] : hidden)
         *type = value;
-    Log("Saving: kept %zu markers out of the save", hidden.size());
+    Log("Saving: kept %zu markers out of the save. Script list: %d of %d used", hidden.size(), CountScriptResources(),
+        kMaxScriptResources);
     return result;
 }
 
@@ -424,6 +466,12 @@ bool Install()
     auto jumps = FindPattern("8B 0D ? ? ? ? 83 EC 10 E8 ? ? ? ? 8B D0 85 D2 75 ? 83 C8 FF 8B E5 5D C3");
     auto process = FindPattern("E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? B9 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? B9");
 
+    // In each function that adds a blip: mov esi, list; ...; push 12h; push [edi]; mov ecx, esi; call Register
+    auto resources = FindPattern("8B 35 ? ? ? ? 6A 00 6A 00 E8 ? ? ? ? 50 6A 12 FF 37 8B CE E8");
+    bool oneList = !resources.empty();
+    for (uint8_t* at : resources)
+        oneList = oneList && memcmp(at + 2, resources[0] + 2, 4) == 0;
+
     std::vector<uint8_t*> radar; // push save; push load; push "Radar"; mov ecx, ...; call RegisterSaveBlock
     auto base = reinterpret_cast<uint8_t*>(GetModuleHandleA(nullptr));
     auto nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
@@ -434,14 +482,16 @@ bool Install()
             radar.push_back(at);
     }
 
-    Log("Found: natives %zu, blips %zu, stunt jumps %zu, game process %zu, radar save %zu", native.size(), blips.size(),
-        jumps.size(), process.size(), radar.size());
-    if (native.size() != 2 || blips.size() != 1 || jumps.size() != 1 || process.size() != 1 || radar.size() != 1)
+    Log("Found: natives %zu, blips %zu, stunt jumps %zu, game process %zu, radar save %zu, script list %zu", native.size(),
+        blips.size(), jumps.size(), process.size(), radar.size(), resources.size());
+    if (native.size() != 2 || blips.size() != 1 || jumps.size() != 1 || process.size() != 1 || radar.size() != 1 ||
+        !oneList)
         return false;
 
     g_findNative = reinterpret_cast<FindNative>(native[1]);
     g_blips = *reinterpret_cast<uint8_t***>(blips[0] + 22);
     g_stuntJumps = *reinterpret_cast<StuntJumpPool***>(jumps[0] + 2);
+    g_scriptResources = *reinterpret_cast<uint8_t***>(resources[0] + 2);
 
     g_saveRadar = *reinterpret_cast<SaveBlock*>(radar[0] + 1);
     g_loadRadar = *reinterpret_cast<SaveBlock*>(radar[0] + 6);
