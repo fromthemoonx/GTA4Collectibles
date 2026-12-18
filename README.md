@@ -20,7 +20,10 @@ Made for game version 1.2.0.59. On a version it does not recognise, the plugin s
 
 1. Install an ASI loader, such as [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader).
    [FusionFix](https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix) already includes it.
-2. Copy `GTA4Collectibles.asi` and `GTA4Collectibles.ini` into the `plugins` folder next to `GTAIV.exe`.
+2. Download the zip from [Releases](https://github.com/fromthemoonx/GTA4Collectibles/releases) and extract it into the
+   folder that has `GTAIV.exe`. The files go into its `plugins` folder.
+
+To uninstall, delete the `GTA4Collectibles` files from `plugins`.
 
 The keys, icons, colours and sizes can be changed in `GTA4Collectibles.ini`.
 If something does not work, look at `GTA4Collectibles.log` in the same folder.
@@ -33,7 +36,7 @@ If something does not work, look at `GTA4Collectibles.log` in the same folder.
 
 ## Build
 
-Run `build.bat`. It needs Visual Studio 2022, or its Build Tools, with C++.
+Only needed to change the code. `build.bat` compiles `src/main.cpp` into `build/GTA4Collectibles.asi`. It needs Visual Studio 2022, or its Build Tools, with C++.
 
 ## Credits
 
