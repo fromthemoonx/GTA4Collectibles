@@ -3,6 +3,10 @@
 Shows the collectibles you still have to get on the map and minimap of **GTA IV: The Complete Edition**.
 A marker disappears once its collectible is done.
 
+![Pigeons and stunt jumps marked on the pause menu map](images/map.webp)
+
+![A pigeon marked on the minimap while driving](images/minimap.webp)
+
 | Game | Markers |
 | --- | --- |
 | GTA IV | 200 pigeons, 50 stunt jumps |
