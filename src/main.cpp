@@ -1,5 +1,5 @@
 // GTA4Collectibles - shows uncollected pigeons, seagulls and stunt jumps on the GTA IV map.
-// Target: GTA IV: The Complete Edition 1.2.0.x (32-bit .asi plugin).
+// Target: GTA IV 1.0.4.0, 1.0.7.0 and 1.0.8.0, and The Complete Edition 1.2.0.x (32-bit .asi plugin).
 // SPDX-License-Identifier: GPL-3.0-only
 
 #define WIN32_LEAN_AND_MEAN
@@ -130,7 +130,36 @@ struct NativeContext
 using NativeHandler = void(__cdecl*)(NativeContext*);
 using FindNative = NativeHandler(__stdcall*)(uint32_t hash);
 
-FindNative g_findNative;
+FindNative g_findNative; // null in the old versions, whose handlers never move and are found once
+
+struct OldNative
+{
+    uint32_t hash;
+    const char* name; // 1.0.4.0 registers its natives by name, the later ones by hash
+    NativeHandler handler;
+} g_oldNatives[] = {
+    { 0x62E319C6, "GET_PLAYER_ID" },
+    { 0x08274BA4, "IS_PLAYER_PLAYING" },
+    { 0x6E2B38F3, "IS_NETWORK_SESSION" },
+    { 0x7D7619D2, "GET_CURRENT_EPISODE" },
+    { 0x75DC4737, "IS_ANY_PICKUP_AT_COORDS" },
+    { 0x7BBF3625, "REMOVE_BLIP" },
+    { 0x0CA539D6, "PRINT_STRING_WITH_LITERAL_STRING_NOW" },
+    { 0x3E7D3074, "ADD_BLIP_FOR_COORD" },
+    { 0x6A90123D, "CHANGE_BLIP_SPRITE" },
+    { 0x1D8800E3, "CHANGE_BLIP_COLOUR" },
+    { 0x44D349D9, "CHANGE_BLIP_SCALE" },
+    { 0x2ED90276, "SET_BLIP_AS_SHORT_RANGE" },
+    { 0x6C9F2330, "CHANGE_BLIP_NAME_FROM_ASCII" },
+};
+
+NativeHandler FindOldNative(uint32_t hash)
+{
+    for (const OldNative& native : g_oldNatives)
+        if (native.hash == hash)
+            return native.handler;
+    return nullptr;
+}
 
 uint32_t ToArg(float v) { uint32_t r; memcpy(&r, &v, 4); return r; }
 uint32_t ToArg(int v) { return static_cast<uint32_t>(v); }
@@ -141,7 +170,7 @@ template <uint32_t Hash, typename... Args>
 uint32_t Native(Args... args)
 {
     // The game renews its native table at times, so the handler is looked up on every call.
-    NativeHandler handler = g_findNative(Hash);
+    NativeHandler handler = g_findNative ? g_findNative(Hash) : FindOldNative(Hash);
     if (!handler)
         return 0;
     uint32_t stack[16] = { ToArg(args)... };
@@ -458,6 +487,28 @@ bool __cdecl OnLoadRadar()
     return g_loadRadar();
 }
 
+// Reads the old versions' handlers from the code that registers them: push handler; push hash or name; call Register.
+size_t FindOldNatives(uint8_t* base, size_t imageSize)
+{
+    size_t found = 0;
+    for (uint8_t* at : FindPattern("68 ? ? ? ? 68 ? ? ? ? E8"))
+    {
+        auto handler = *reinterpret_cast<uint8_t**>(at + 1);
+        auto id = *reinterpret_cast<uint32_t*>(at + 6);
+        auto name = reinterpret_cast<const char*>(id);
+        bool isPointer = id >= reinterpret_cast<uintptr_t>(base) && id < reinterpret_cast<uintptr_t>(base) + imageSize - 64;
+        if (handler < base || handler >= base + imageSize)
+            continue;
+        for (OldNative& native : g_oldNatives)
+            if (!native.handler && (id == native.hash || (isPointer && strcmp(name, native.name) == 0)))
+            {
+                native.handler = reinterpret_cast<NativeHandler>(handler);
+                ++found;
+            }
+    }
+    return found;
+}
+
 bool Install()
 {
     // Everything is found before anything is changed, so an unknown game version is left as it is.
@@ -468,6 +519,16 @@ bool Install()
 
     // In each function that adds a blip: mov esi, list; ...; push 12h; push [edi]; mov ecx, esi; call Register
     auto resources = FindPattern("8B 35 ? ? ? ? 6A 00 6A 00 E8 ? ? ? ? 50 6A 12 FF 37 8B CE E8");
+    int blipsAt = 22, jumpsAt = 2;
+    size_t oldNatives = 0;
+    bool isOld = native.empty();
+    if (isOld)
+    {
+        blips = FindPattern("8B 04 B5 ? ? ? ? 85 C0 0F 84 ? ? ? ? 8B 40 04 8B 0D ? ? ? ? 50 6A 12 E8");
+        jumps = FindPattern("A1 ? ? ? ? 8B 48 08 8D 54 24 34 6A 04 52 89 4C 24 3C E8");
+        resources = FindPattern("8B 3D ? ? ? ? 6A 00 6A 00 E8 ? ? ? ? 8B 0E 50 6A 12 51 8B CF E8");
+        blipsAt = 3, jumpsAt = 1;
+    }
     bool oneList = !resources.empty();
     for (uint8_t* at : resources)
         oneList = oneList && memcmp(at + 2, resources[0] + 2, 4) == 0;
@@ -481,16 +542,19 @@ bool Install()
         if (name >= base && name < base + nt->OptionalHeader.SizeOfImage - 6 && memcmp(name, "Radar", 6) == 0)
             radar.push_back(at);
     }
+    if (isOld)
+        oldNatives = FindOldNatives(base, nt->OptionalHeader.SizeOfImage);
 
-    Log("Found: natives %zu, blips %zu, stunt jumps %zu, game process %zu, radar save %zu, script list %zu", native.size(),
-        blips.size(), jumps.size(), process.size(), radar.size(), resources.size());
-    if (native.size() != 2 || blips.size() != 1 || jumps.size() != 1 || process.size() != 1 || radar.size() != 1 ||
+    Log("Found: natives %zu/%zu, blips %zu, stunt jumps %zu, game process %zu, radar save %zu, script list %zu", native.size(),
+        oldNatives, blips.size(), jumps.size(), process.size(), radar.size(), resources.size());
+    if ((isOld ? oldNatives != std::size(g_oldNatives) : native.size() != 2) || blips.size() != 1 || jumps.size() != 1 || process.size() != 1 || radar.size() != 1 ||
         !oneList)
         return false;
 
-    g_findNative = reinterpret_cast<FindNative>(native[1]);
-    g_blips = *reinterpret_cast<uint8_t***>(blips[0] + 22);
-    g_stuntJumps = *reinterpret_cast<StuntJumpPool***>(jumps[0] + 2);
+    if (!isOld)
+        g_findNative = reinterpret_cast<FindNative>(native[1]);
+    g_blips = *reinterpret_cast<uint8_t***>(blips[0] + blipsAt);
+    g_stuntJumps = *reinterpret_cast<StuntJumpPool***>(jumps[0] + jumpsAt);
     g_scriptResources = *reinterpret_cast<uint8_t***>(resources[0] + 2);
 
     g_saveRadar = *reinterpret_cast<SaveBlock*>(radar[0] + 1);
