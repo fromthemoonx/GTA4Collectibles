@@ -25,7 +25,6 @@ The 15 base jumps of The Ballad of Gay Tony are not added: the game has its own 
 | 1.2.0.59, the one Steam installs today | [Latest release](https://github.com/fromthemoonx/GTA4Collectibles/releases/latest) |
 | 1.0.8.0 | [v1.2.0 for 1.0.8.0](https://github.com/fromthemoonx/GTA4Collectibles/releases/tag/v1.2.0-gta-1.0.8.0) |
 | 1.0.7.0 | [v1.2.0 for 1.0.7.0](https://github.com/fromthemoonx/GTA4Collectibles/releases/tag/v1.2.0-gta-1.0.7.0) |
-| 1.0.4.0 | [v1.2.0 for 1.0.4.0](https://github.com/fromthemoonx/GTA4Collectibles/releases/tag/v1.2.0-gta-1.0.4.0) |
 
 To check yours, right-click `GTAIV.exe` > Properties > Details > File version. On a version it does not recognise, the plugin
 stays off.
