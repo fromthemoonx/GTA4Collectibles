@@ -16,29 +16,33 @@ A marker disappears once its collectible is done.
 - **F10** shows or hides the pigeons or seagulls.
 - **F9** shows or hides the stunt jumps.
 
-The 15 base jumps of The Ballad of Gay Tony are not added: the game has its own icons for them.
+The 15 parachute base jumps of The Ballad of Gay Tony are not marked: the game has its own icons for them.
 
 ## Install
 
-Works on game versions **1.2.0.59** (the one Steam installs today), **1.0.8.0** and **1.0.7.0**, with the same download.
-
-To check yours, right-click `GTAIV.exe` > Properties > Details > File version. On a version it does not recognise, the plugin
-stays off.
+Works on game versions **1.2.0.59** (the one Steam installs today), **1.0.8.0** and **1.0.7.0**.
+To check yours, right-click `GTAIV.exe` > Properties > Details > File version.
 
 1. Install an ASI loader, such as [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader).
-   [FusionFix](https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix) already includes it.
-2. Download the zip from [Releases](https://github.com/fromthemoonx/GTA4Collectibles/releases/latest) and extract it into
-   the folder that has `GTAIV.exe`. Or copy the two files from [`plugins`](plugins) into the game's `plugins` folder.
+   Skip this if you have [FusionFix](https://github.com/ThirteenAG/GTAIV.EFLC.FusionFix), which already includes it.
+2. Download the zip from [Releases](https://github.com/fromthemoonx/GTA4Collectibles/releases/latest).
+3. Extract it into the folder that has `GTAIV.exe`.
 
-To uninstall, delete the `GTA4Collectibles` files from `plugins`.
+To update, extract the new zip over the old files. Keep your own `GTA4Collectibles.ini` if you changed it.
+To uninstall, delete the `GTA4Collectibles` files from the game's `plugins` folder.
 
-The keys, icons, colours and sizes can be changed in `GTA4Collectibles.ini`.
-That file lists every key and colour number you can use.
-If something does not work, look at `GTA4Collectibles.log` in the same folder.
+## Settings
+
+Open `GTA4Collectibles.ini` in the `plugins` folder to change the keys, icons, colours and sizes.
+It lists every key and colour number you can use. Changes apply the next time the game starts.
+
+## If it does not work
+
+Look at `GTA4Collectibles.log` in the `plugins` folder. On a game version it does not recognise, the plugin stays off.
 
 ## How it works
 
-- What is left comes from the running game, so it always follows the loaded save.
+- The plugin asks the running game what is left, so the markers always match the loaded save.
 - Markers are kept out of save files. The game saves at most 150 blips, so saving these could push out its own.
 - The markers are off in multiplayer.
 
