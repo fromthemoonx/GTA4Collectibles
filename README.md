@@ -1,5 +1,7 @@
 # GTA4Collectibles
 
+Tired of alt-tabbing 500 times or looking at youtube guides for the gta4 collectibles? Well say no more
+
 Shows the collectibles you still have to get on the map and minimap of **GTA IV: The Complete Edition**.
 A marker disappears once its collectible is done.
 
